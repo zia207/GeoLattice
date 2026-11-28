@@ -7,6 +7,12 @@ from: markdown-citations-tex_math_dollars
 
 GeoLattice needs Python 3.10 or newer (tested on 3.11 and 3.14; its dependencies need 3.10, for example libpysal 4.10). GDAL and PROJ must be installed first, with Python GDAL bindings that match the GDAL library; install them with conda or your system package manager.
 
+Then install GeoLattice from [PyPI](https://pypi.org/project/geolattice/):
+
+```bash
+python3 -m pip install geolattice
+```
+
 Installing GeoLattice installs every runtime dependency listed in [`requirements.txt`](https://github.com/zia207/GeoLattice/blob/main/requirements.txt), whether you install from PyPI, the wheel or the sdist (`pip install dist/geolattice-0.3.49-cp314-cp314-linux_x86_64.whl` or `pip install dist/geolattice-0.3.49.tar.gz`). That list is the conflict-free set that installation option 6 (`geolattice[all]`) resolves to: about 80 packages, including PyTorch. `pip install -r requirements.txt` installs the same set without GeoLattice itself.
 
 ### Installation options
@@ -47,7 +53,7 @@ python3 -m pip install dist/geolattice-0.3.49-cp314-cp314-linux_x86_64.whl   # i
 
 `python3 -m build` writes an sdist and a wheel for the Python that ran it (`cp314` above). For another Python version, build a wheel from the sdist with that Python: `python3 -m pip wheel --no-deps -w dist dist/geolattice-0.3.49.tar.gz`. For development, install in editable mode with `python3 -m pip install -e ".[dev]"`.
 
-The [user guide](user_guide.qmd#installation) lists the 65 individual extras the installation options are built from and explains how to fix the common GDAL import errors (`libgdal.so` not found, `No module named '_gdal'`).
+The [user guide](https://github.com/zia207/GeoLattice/blob/main/docs/USER_GUIDE.md#installation) lists the 65 individual extras the installation options are built from and explains how to fix the common GDAL import errors (`libgdal.so` not found, `No module named '_gdal'`).
 
 ### Moving from PyGIS
 
@@ -145,7 +151,7 @@ tb = sm.tau_omega(295.0, eps, 40.0, tau=0.3, pol="v")    # 260.7 K
 theta = sm.invert_tau_omega(tb, 295.0, 40.0, clay=0.20, tau=0.3)   # back to 0.25 m3/m3
 ```
 
-The [user guide](user_guide.qmd) has worked examples for every module, including the full raster toolset, hydrology, suitability analysis, geostatistical simulation, SAR and InSAR processing, lidar, hyperspectral analysis, image classification, evapotranspiration from the surface energy balance and soil moisture physics.
+The [user guide](https://github.com/zia207/GeoLattice/blob/main/docs/USER_GUIDE.md) has worked examples for every module, including the full raster toolset, hydrology, suitability analysis, geostatistical simulation, SAR and InSAR processing, lidar, hyperspectral analysis, image classification, evapotranspiration from the surface energy balance and soil moisture physics.
 
 
 ## GPU support
@@ -226,5 +232,5 @@ with pdist.start("cuda"):                                  # one Dask worker per
 | Slope, 8000 x 8000 DEM | 0.82 s | 0.22 s |
 | Point-in-polygon join, 2 million points, 2,000 polygons | 5.4 s (geopandas: 15.4 s) | 4.7 s |
 
-Where the GPU version is slower on typical inputs (`rasterize`, `dbscan`), `compute="auto"` keeps the CPU; `pdist.explain("bridge.rasterize")` says which implementation runs and why. The [user guide](user_guide.qmd#distributed-computing-geolatticedistributed) has worked examples.
+Where the GPU version is slower on typical inputs (`rasterize`, `dbscan`), `compute="auto"` keeps the CPU; `pdist.explain("bridge.rasterize")` says which implementation runs and why. The [user guide](https://github.com/zia207/GeoLattice/blob/main/docs/USER_GUIDE.md#distributed-computing-geolatticedistributed) has worked examples.
 
