@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - ``.github/workflows/publish.yml`` has a ``test-windows`` job: on Windows with Python 3.11 and 3.14 it installs the built Windows wheel with ``tools/install_windows.ps1`` (GDAL from cgohlke/geospatial-wheels), imports every module and runs the Windows-sensitive tests (packaging, paths, GDAL, raster and vector I/O, SpatiaLite, web and cloud-native formats). The PyPI and TestPyPI uploads wait for it and do not run if it fails.
+- README (the PyPI description): a Windows note under the install line, a pip route that downloads ``install_windows.ps1`` and step-by-step manual commands; the "Moving from PyGIS" section is removed (the rename is described in the 0.3.49 entry below)
 - ``tools/install_windows.ps1`` takes ``-PythonExe`` (a ``python.exe`` to use in place of the ``py`` launcher) and sends ``GITHUB_TOKEN``, when set, to the GitHub API to avoid its anonymous rate limit.
 
 ## [0.3.50] - 2026-12-06

@@ -64,7 +64,13 @@ conda-forge builds GDAL for Windows for every Python version, so this is the sim
 
 [`tools/install_windows.ps1`](../tools/install_windows.ps1) does every pip step for you: it creates a virtual environment, installs the GDAL wheel that matches your Python from geospatial-wheels, installs GeoLattice and checks that `osgeo.gdal` and `geolattice` import.
 
-1. Download the script (or clone the repository) and open PowerShell in the folder that contains `tools\`.
+1. Download the script, or clone the repository and open PowerShell in the folder that contains `tools\`. To download it on its own:
+
+   ```powershell
+   New-Item -ItemType Directory -Force tools | Out-Null
+   Invoke-WebRequest https://raw.githubusercontent.com/zia207/GeoLattice/main/tools/install_windows.ps1 -OutFile tools\install_windows.ps1
+   ```
+
 2. Run it for the Python version you want:
 
    ```powershell
