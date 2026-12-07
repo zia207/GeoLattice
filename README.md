@@ -42,7 +42,7 @@ Every subpackage is available after `import geolattice` (for example `geolattice
 
 ## Installation
 
-GeoLattice needs Python 3.10 or newer (tested on 3.11 and 3.14; its dependencies need 3.10, for example libpysal 4.10). GDAL and PROJ must be installed first, with Python GDAL bindings that match the GDAL library; install them with conda or your system package manager.
+GeoLattice needs Python 3.10 or newer (tested on 3.11 and 3.14; its dependencies need 3.10, for example libpysal 4.10). GDAL and PROJ must be installed first, with Python GDAL bindings that match the GDAL library; install them with conda or your system package manager. On Windows, see [Windows 10 and 11](#windows-10-and-11) below.
 
 Then install GeoLattice from [PyPI](https://pypi.org/project/geolattice/):
 
@@ -50,7 +50,30 @@ Then install GeoLattice from [PyPI](https://pypi.org/project/geolattice/):
 python3 -m pip install geolattice
 ```
 
-Installing GeoLattice installs every runtime dependency listed in [`requirements.txt`](https://github.com/zia207/GeoLattice/blob/main/requirements.txt), whether you install from PyPI, the wheel or the sdist (`pip install dist/geolattice-0.3.49-cp314-cp314-linux_x86_64.whl` or `pip install dist/geolattice-0.3.49.tar.gz`). That list is the conflict-free set that installation option 6 (`geolattice[all]`) resolves to: about 80 packages, including PyTorch. `pip install -r requirements.txt` installs the same set without GeoLattice itself.
+Installing GeoLattice installs every runtime dependency listed in [`requirements.txt`](https://github.com/zia207/GeoLattice/blob/main/requirements.txt), whether you install from PyPI, the wheel or the sdist (`pip install dist/geolattice-0.3.50-cp314-cp314-linux_x86_64.whl` or `pip install dist/geolattice-0.3.50.tar.gz`). That list is the conflict-free set that installation option 6 (`geolattice[all]`) resolves to: about 80 packages, including PyTorch. `pip install -r requirements.txt` installs the same set without GeoLattice itself.
+
+### Windows 10 and 11
+
+GeoLattice publishes 64-bit Windows wheels for Python 3.10 to 3.14, and its dependencies install from wheels on Windows with Python 3.11 and 3.14. The one exception is GDAL: PyPI has no Windows wheels for the GDAL Python bindings (`osgeo`), so pip skips the `gdal` package on Windows and you install it first, either way below. The [Windows installation guide](https://github.com/zia207/GeoLattice/blob/main/docs/INSTALL_WINDOWS.md) has every step, a check of the installation, Jupyter setup and troubleshooting. Use 64-bit Python from [python.org](https://www.python.org/downloads/windows/) or conda; the Microsoft Store Python also works.
+
+**With conda (recommended).** conda-forge has GDAL for every Python version:
+
+```powershell
+conda create -n geolattice -c conda-forge python=3.11 gdal   # or python=3.14
+conda activate geolattice
+python -m pip install geolattice
+```
+
+**With pip only.** [`tools/install_windows.ps1`](https://github.com/zia207/GeoLattice/blob/main/tools/install_windows.ps1) creates a virtual environment, installs the GDAL wheel for that Python from [cgohlke/geospatial-wheels](https://github.com/cgohlke/geospatial-wheels/releases), installs GeoLattice and checks that both import:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\install_windows.ps1 -PythonVersion 3.11
+powershell -ExecutionPolicy Bypass -File tools\install_windows.ps1 -PythonVersion 3.14 -Venv .venv-geolattice314
+```
+
+To do the same by hand, download the `gdal-<version>-cp311-cp311-win_amd64.whl` (or `cp314-cp314`) file from the newest geospatial-wheels release that has one for your Python, then run `py -3.11 -m pip install <that file>` followed by `py -3.11 -m pip install geolattice`.
+
+A few optional dependencies have no Windows wheel and are skipped there; GeoLattice falls back to its own code: `snaphu` (InSAR unwrapping uses `unwrap(method="native")`), and on Python 3.14 `cloth-simulation-filter` (`rsense.lidar` uses its built-in cloth simulation filter) and `fiona` (vector I/O uses pyogrio). Installing from the sdist instead of a wheel needs the Microsoft C++ Build Tools for the `_suitability` C extension.
 
 ### Installation options
 
@@ -85,10 +108,10 @@ GeoLattice includes a small C extension, so building it needs a C compiler and N
 ```bash
 python3 -m pip install build
 python3 -m build
-python3 -m pip install dist/geolattice-0.3.49-cp314-cp314-linux_x86_64.whl   # installs every dependency in requirements.txt
+python3 -m pip install dist/geolattice-0.3.50-cp314-cp314-linux_x86_64.whl   # installs every dependency in requirements.txt
 ```
 
-`python3 -m build` writes an sdist and a wheel for the Python that ran it (`cp314` above). For another Python version, build a wheel from the sdist with that Python: `python3 -m pip wheel --no-deps -w dist dist/geolattice-0.3.49.tar.gz`. For development, install in editable mode with `python3 -m pip install -e ".[dev]"`.
+`python3 -m build` writes an sdist and a wheel for the Python that ran it (`cp314` above). For another Python version, build a wheel from the sdist with that Python: `python3 -m pip wheel --no-deps -w dist dist/geolattice-0.3.50.tar.gz`. For development, install in editable mode with `python3 -m pip install -e ".[dev]"`.
 
 The [user guide](https://github.com/zia207/GeoLattice/blob/main/docs/USER_GUIDE.md#installation) lists the 65 individual extras the installation options are built from and explains how to fix the common GDAL import errors (`libgdal.so` not found, `No module named '_gdal'`).
 

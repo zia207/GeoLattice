@@ -30,7 +30,8 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "requirements.txt"
 
 # The packages every part of GeoLattice imports (the base install before the extras existed).
-BASE = ["numpy>=1.21.0", "scipy>=1.7.0", "pandas>=1.3.0", "shapely>=1.8.0", "gdal>=3.3.0", "pyproj>=3.2.0"]
+BASE = ["numpy>=1.21.0", "scipy>=1.7.0", "pandas>=1.3.0", "shapely>=1.8.0", "gdal>=3.3.0; sys_platform != 'win32'",
+        "pyproj>=3.2.0"]
 
 # (heading, extras whose packages are listed under it); a package goes under the first match
 GROUPS = [
@@ -69,11 +70,16 @@ HEADER = """\
 #
 # The "gdal" package compiles against the GDAL library already on the system and must
 # match its version; install GDAL with conda or the system package manager first.
+# PyPI has no Windows wheels for it, so pip skips it on Windows; there, install GDAL from
+# conda-forge (conda install -c conda-forge gdal) or a wheel from
+# github.com/cgohlke/geospatial-wheels before GeoLattice (tools/install_windows.ps1 does this).
+# Also skipped on Windows: snaphu (no wheel), and on Python 3.14 fiona and
+# cloth-simulation-filter (no wheel; GeoLattice works without them).
 """
 
 
 def _extras() -> dict[str, list[str]]:
-    return tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["optional-dependencies"]
+    return tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["optional-dependencies"]
 
 
 def closure(extra: str, extras: dict[str, list[str]], seen: set[str] | None = None) -> list[tuple[str, str]]:
@@ -146,11 +152,11 @@ def render() -> str:
 def main(argv: list[str]) -> int:
     text = render()
     if "--check" in argv:
-        if OUT.read_text() != text:
+        if OUT.read_text(encoding="utf-8") != text:
             print("requirements.txt is out of date; run: python tools/make_requirements.py")
             return 1
         return 0
-    OUT.write_text(text)
+    OUT.write_text(text, encoding="utf-8", newline="\n")
     print(f"wrote {OUT} ({sum(1 for l in text.splitlines() if l and not l.startswith('#'))} packages)")
     return 0
 

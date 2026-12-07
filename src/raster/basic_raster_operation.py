@@ -1768,9 +1768,11 @@ def _gdal() -> Any:
     try:
         from osgeo import gdal
     except ImportError as exc:
+        from geolattice.install_options import gdal_install_hint
+
         raise RasterOperationError(
             "GDAL Python bindings are required for basic raster operations. "
-            "Install the gdal package that matches the GDAL library on this machine."
+            + gdal_install_hint()
         ) from exc
     gdal._UseExceptions()
     return gdal

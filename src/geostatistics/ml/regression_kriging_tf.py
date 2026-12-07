@@ -30,6 +30,7 @@ Requires the optional ``optuna`` package (``pip install optuna``, or
 
 import ctypes
 import os
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -45,7 +46,12 @@ def _preload_toolkit_cublas():
     loading the toolkit copy as well would put two different cuBLAS builds
     with the same soname in the process, and the next cuBLAS call from CuPy
     then segfaults.
+
+    Linux only: the ``.so`` names and ``os.RTLD_NOLOAD`` do not exist on Windows
+    (where importing this module used to fail with AttributeError) or macOS.
     """
+    if not sys.platform.startswith("linux"):
+        return
     for soname in ("libcublasLt.so.13", "libcublas.so.13"):
         try:
             ctypes.CDLL(soname, mode=os.RTLD_NOLOAD)     # only succeeds if already loaded

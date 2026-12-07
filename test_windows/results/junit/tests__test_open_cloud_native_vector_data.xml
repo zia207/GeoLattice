@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="34" time="3.393" timestamp="2026-12-06T23:22:16.385340-05:00" hostname="DESKTOP-0149EJN"><testcase classname="tests.test_open_cloud_native_vector_data.TestCatalog" name="test_formats_cover_cloud_native_and_lakehouse" time="0.034" /><testcase classname="tests.test_open_cloud_native_vector_data.TestCatalog" name="test_families_and_access" time="0.002" /><testcase classname="tests.test_open_cloud_native_vector_data.TestCatalog" name="test_alias" time="0.000" /><testcase classname="tests.test_open_cloud_native_vector_data.TestCatalog" name="test_package_export" time="0.000" /><testcase classname="tests.test_open_cloud_native_vector_data.TestHilbert" name="test_spec_table[0-0-0-0]" time="0.001" /><testcase classname="tests.test_open_cloud_native_vector_data.TestHilbert" name="test_spec_table[1-0-0-1]" time="0.001" /><testcase classname="tests.test_open_cloud_native_vector_data.TestHilbert" name="test_spec_table[1-0-1-2]" time="0.001" /><testcase classname="tests.test_open_cloud_native_vector_data.TestHilbert" name="test_spec_table[1-1-1-3]" time="0.002" /><testcase classname="tests.test_open_cloud_native_vector_data.TestHilbert" name="test_spec_table[1-1-0-4]" time="0.001" /><testcase classname="tests.test_open_cloud_native_vector_data.TestHilbert" name="test_spec_table[2-0-0-5]" time="0.001" /><testcase classname="tests.test_open_cloud_native_vector_data.TestLogicalGeometry" name="test_geometry_and_geography_labels" time="0.001" /><testcase classname="tests.test_open_cloud_native_vector_data.TestGeoParquet" name="test_points_bbox_columns_and_where" time="0.125" /><testcase classname="tests.test_open_cloud_native_vector_data.TestGeoParquet" name="test_directory_of_parquet_files" time="0.077" /><testcase classname="tests.test_open_cloud_native_vector_data.TestGeoParquet" name="test_fiboa_profile" time="0.029" /><testcase classname="tests.test_open_cloud_native_vector_data.TestGeoParquet" name="test_stac_geoparquet_profile" time="0.032" /><testcase classname="tests.test_open_cloud_native_vector_data.TestGeoParquet" name="test_overture_profile" time="0.034" /><testcase classname="tests.test_open_cloud_native_vector_data.TestGeoParquet" name="test_wkb_without_geo_metadata" time="0.018" /><testcase classname="tests.test_open_cloud_native_vector_data.TestGeoParquet" name="test_h3_cell_column" time="0.043" /><testcase classname="tests.test_open_cloud_native_vector_data.TestGeoArrow" name="test_wkb_extension" time="0.024" /><testcase classname="tests.test_open_cloud_native_vector_data.TestGdalCloudFiles" name="test_flatgeobuf_bbox" time="0.056" /><testcase classname="tests.test_open_cloud_native_vector_data.TestGdalCloudFiles" name="test_geopackage_layer" time="0.131" /><testcase classname="tests.test_open_cloud_native_vector_data.TestPMTiles" name="test_uncompressed_archive_and_tile_lookup" time="0.014"><failure message="geolattice.vector.open_cloud_native_vector_data.CloudNativeOpenError: Range reads for c:// are not built in. Use an https URL, a local path, or a GDAL /vsicurl/ path.">self = &lt;tests.test_open_cloud_native_vector_data.TestPMTiles object at 0x000002C2B3D21A50&gt;
+tmp_path = WindowsPath('C:/Users/zia20/AppData/Local/Temp/pytest-of-zia20/pytest-29/test_uncompressed_archive_and_0')
+
+    def test_uncompressed_archive_and_tile_lookup(self, tmp_path):
+        path = tmp_path / "demo.pmtiles"
+        _write_pmtiles(
+            path,
+            {0: b"ROOT", 4: b"TILE-4"},
+            metadata={"name": "demo", "bounds": "-180,-85,180,85"},
+        )
+&gt;       with open_cloud_native_vector_data(path) as dataset:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_open_cloud_native_vector_data.py:525: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\Users\zia20\venvs\geolattice311\Lib\site-packages\geolattice\vector\open_cloud_native_vector_data.py:805: in open_cloud_native_vector_data
+    dataset = opener(location, layer=layer, open_options=options, requested=source_format)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\zia20\venvs\geolattice311\Lib\site-packages\geolattice\vector\open_cloud_native_vector_data.py:1210: in _open_pmtiles
+    source = _byte_source(location)
+             ^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+location = 'C:\\Users\\zia20\\AppData\\Local\\Temp\\pytest-of-zia20\\pytest-29\\test_uncompressed_archive_and_0\\demo.pmtiles'
+
+    def _byte_source(location: str) -&gt; _ByteSource:
+        if location.startswith("/vsicurl/"):
+            return _HttpSource(location[len("/vsicurl/") :])
+        parsed = urlparse(location)
+        if parsed.scheme in {"http", "https"}:
+            return _HttpSource(location)
+        if parsed.scheme == "file":
+            return _FileSource(Path(parsed.path))
+        if parsed.scheme:
+&gt;           raise CloudNativeOpenError(
+                f"Range reads for {parsed.scheme}:// are not built in. "
+                "Use an https URL, a local path, or a GDAL /vsicurl/ path."
+            )
+E           geolattice.vector.open_cloud_native_vector_data.CloudNativeOpenError: Range reads for c:// are not built in. Use an https URL, a local path, or a GDAL /vsicurl/ path.
+
+C:\Users\zia20\venvs\geolattice311\Lib\site-packages\geolattice\vector\open_cloud_native_vector_data.py:2573: CloudNativeOpenError</failure></testcase><testcase classname="tests.test_open_cloud_native_vector_data.TestPMTiles" name="test_http_range_requests" time="0.585" /><testcase classname="tests.test_open_cloud_native_vector_data.TestPMTiles" name="test_gdal_vector_tiles" time="0.030"><failure message="geolattice.vector.open_cloud_native_vector_data.CloudNativeOpenError: Range reads for c:// are not built in. Use an https URL, a local path, or a GDAL /vsicurl/ path.">self = &lt;tests.test_open_cloud_native_vector_data.TestPMTiles object at 0x000002C2B3D22790&gt;
+tmp_path = WindowsPath('C:/Users/zia20/AppData/Local/Temp/pytest-of-zia20/pytest-29/test_gdal_vector_tiles0')
+
+    def test_gdal_vector_tiles(self, tmp_path):
+        _, ogr, osr = _ogr()
+        driver = ogr.GetDriverByName("PMTiles")
+        if driver is None or driver.GetMetadataItem("DCAP_CREATE") != "YES":
+            pytest.skip("PMTiles driver cannot create datasets in this GDAL build")
+        path = tmp_path / "places.pmtiles"
+        spatial_ref = osr.SpatialReference()
+        spatial_ref.ImportFromEPSG(4326)
+        spatial_ref.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+        datasource = driver.CreateDataSource(str(path))
+        layer = datasource.CreateLayer(
+            "places", spatial_ref, ogr.wkbPoint, options=["MINZOOM=0", "MAXZOOM=2"]
+        )
+        layer.CreateField(ogr.FieldDefn("name", ogr.OFTString))
+        feature = ogr.Feature(layer.GetLayerDefn())
+        feature.SetField("name", "alpha")
+        geometry = ogr.Geometry(ogr.wkbPoint)
+        geometry.AddPoint_2D(10, 20)
+        feature.SetGeometry(geometry)
+        layer.CreateFeature(feature)
+        layer = None
+        datasource = None
+&gt;       with open_cloud_native_vector_data(path) as dataset:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_open_cloud_native_vector_data.py:603: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\Users\zia20\venvs\geolattice311\Lib\site-packages\geolattice\vector\open_cloud_native_vector_data.py:805: in open_cloud_native_vector_data
+    dataset = opener(location, layer=layer, open_options=options, requested=source_format)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\zia20\venvs\geolattice311\Lib\site-packages\geolattice\vector\open_cloud_native_vector_data.py:1210: in _open_pmtiles
+    source = _byte_source(location)
+             ^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+location = 'C:\\Users\\zia20\\AppData\\Local\\Temp\\pytest-of-zia20\\pytest-29\\test_gdal_vector_tiles0\\places.pmtiles'
+
+    def _byte_source(location: str) -&gt; _ByteSource:
+        if location.startswith("/vsicurl/"):
+            return _HttpSource(location[len("/vsicurl/") :])
+        parsed = urlparse(location)
+        if parsed.scheme in {"http", "https"}:
+            return _HttpSource(location)
+        if parsed.scheme == "file":
+            return _FileSource(Path(parsed.path))
+        if parsed.scheme:
+&gt;           raise CloudNativeOpenError(
+                f"Range reads for {parsed.scheme}:// are not built in. "
+                "Use an https URL, a local path, or a GDAL /vsicurl/ path."
+            )
+E           geolattice.vector.open_cloud_native_vector_data.CloudNativeOpenError: Range reads for c:// are not built in. Use an https URL, a local path, or a GDAL /vsicurl/ path.
+
+C:\Users\zia20\venvs\geolattice311\Lib\site-packages\geolattice\vector\open_cloud_native_vector_data.py:2573: CloudNativeOpenError</failure></testcase><testcase classname="tests.test_open_cloud_native_vector_data.TestCOPC" name="test_points_hierarchy_and_bbox" time="0.007"><failure message="geolattice.vector.open_cloud_native_vector_data.CloudNativeOpenError: Range reads for c:// are not built in. Use an https URL, a local path, or a GDAL /vsicurl/ path.">self = &lt;tests.test_open_cloud_native_vector_data.TestCOPC object at 0x000002C2B3D22D50&gt;
+tmp_path = WindowsPath('C:/Users/zia20/AppData/Local/Temp/pytest-of-zia20/pytest-29/test_points_hierarchy_and_bbox0')
+
+    def test_points_hierarchy_and_bbox(self, tmp_path):
+        path = tmp_path / "cloud.copc.laz"
+        _write_copc(path, [(1.0, 2.0, 3.0), (4.0, 6.0, 8.0)])
+&gt;       with open_cloud_native_vector_data(path) as dataset:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_open_cloud_native_vector_data.py:620: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\Users\zia20\venvs\geolattice311\Lib\site-packages\geolattice\vector\open_cloud_native_vector_data.py:805: in open_cloud_native_vector_data
+    dataset = opener(location, layer=layer, open_options=options, requested=source_format)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\zia20\venvs\geolattice311\Lib\site-packages\geolattice\vector\open_cloud_native_vector_data.py:1341: in _open_copc
+    source = _byte_source(location)
+             ^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+location = 'C:\\Users\\zia20\\AppData\\Local\\Temp\\pytest-of-zia20\\pytest-29\\test_points_hierarchy_and_bbox0\\cloud.copc.laz'
+
+    def _byte_source(location: str) -&gt; _ByteSource:
+        if location.startswith("/vsicurl/"):
+            return _HttpSource(location[len("/vsicurl/") :])
+        parsed = urlparse(location)
+        if parsed.scheme in {"http", "https"}:
+            return _HttpSource(location)
+        if parsed.scheme == "file":
+            return _FileSource(Path(parsed.path))
+        if parsed.scheme:
+&gt;           raise CloudNativeOpenError(
+                f"Range reads for {parsed.scheme}:// are not built in. "
+                "Use an https URL, a local path, or a GDAL /vsicurl/ path."
+            )
+E           geolattice.vector.open_cloud_native_vector_data.CloudNativeOpenError: Range reads for c:// are not built in. Use an https URL, a local path, or a GDAL /vsicurl/ path.
+
+C:\Users\zia20\venvs\geolattice311\Lib\site-packages\geolattice\vector\open_cloud_native_vector_data.py:2573: CloudNativeOpenError</failure></testcase><testcase classname="tests.test_open_cloud_native_vector_data.TestLakehouse" name="test_delta_log_keeps_live_files" time="0.036" /><testcase classname="tests.test_open_cloud_native_vector_data.TestLakehouse" name="test_iceberg_geometry_type" time="0.059" /><testcase classname="tests.test_open_cloud_native_vector_data.TestGeoJSONSeq" name="test_stream_filter" time="0.024" /><testcase classname="tests.test_open_cloud_native_vector_data.TestOptionalLibraries" name="test_lance_without_package" time="0.020" /><testcase classname="tests.test_open_cloud_native_vector_data.TestOptionalLibraries" name="test_tiledb_without_package" time="0.002" /><testcase classname="tests.test_open_cloud_native_vector_data.TestErrors" name="test_missing_file" time="0.016" /><testcase classname="tests.test_open_cloud_native_vector_data.TestErrors" name="test_unknown_format" time="0.021" /><testcase classname="tests.test_open_cloud_native_vector_data.TestErrors" name="test_unknown_format_name" time="0.001" /><testcase classname="tests.test_open_cloud_native_vector_data.TestErrors" name="test_closed_dataset_still_reports_schema" time="0.046" /></testsuite></testsuites>

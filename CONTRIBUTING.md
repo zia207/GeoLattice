@@ -8,7 +8,11 @@ merged.
 
 GeoLattice needs Python 3.10 or newer, a C compiler (for the suitability C extension) and GDAL
 with Python bindings that match the GDAL library. Install GDAL and PROJ with conda or your
-system package manager first; pip cannot install the GDAL library itself.
+system package manager first; pip cannot install the GDAL library itself. On Windows, use
+conda (`conda create -n geolattice -c conda-forge python=3.11 gdal`) or run
+`tools/install_windows.ps1 -Venv .venv`, which installs the GDAL wheel from
+cgohlke/geospatial-wheels into `.venv`, then run the editable install below in that
+environment. The C extension builds with the Microsoft C++ Build Tools.
 
 ```bash
 git clone <your fork of the GeoLattice repository>

@@ -294,7 +294,8 @@ def test_adapter_missing_pycausalml_gives_clear_error(conf):
         pytest.skip("pycausalml importable here")
     except Exception:
         pass
-    with pytest.raises(ImportError, match="geolattice\\[spatialcausal-causalml\\]"):
+    # PyCausalML is not on PyPI, so the message gives its release-wheel install command
+    with pytest.raises(ImportError, match="PyCausalML is not on PyPI.*pip install https://github.com/zia207/PyCausalML"):
         sc.PyCausalMLAdapter("CausalForest").fit(conf)
 
 

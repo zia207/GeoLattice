@@ -61,6 +61,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple, Union
 from urllib.parse import urlparse
+from urllib.request import url2pathname
 
 from geolattice.core.bounds import Bounds
 from geolattice.crs import CRS
@@ -2561,6 +2562,11 @@ class _HttpSource(_ByteSource):
         return payload[:size]
 
 
+def _is_drive_letter(location: str) -> bool:
+    """True for a Windows absolute path such as ``C:\\data`` or ``C:/data`` (not a URL scheme)."""
+    return len(location) >= 3 and location[0].isalpha() and location[1] == ":" and location[2] in "\\/"
+
+
 def _byte_source(location: str) -> _ByteSource:
     if location.startswith("/vsicurl/"):
         return _HttpSource(location[len("/vsicurl/") :])
@@ -2568,8 +2574,10 @@ def _byte_source(location: str) -> _ByteSource:
     if parsed.scheme in {"http", "https"}:
         return _HttpSource(location)
     if parsed.scheme == "file":
-        return _FileSource(Path(parsed.path))
-    if parsed.scheme:
+        # url2pathname turns file:///C:/data/x.pmtiles into C:\data\x.pmtiles on Windows
+        return _FileSource(Path(url2pathname(parsed.path)))
+    # A Windows drive letter ("C:\data\x.pmtiles") parses as a one-letter scheme: a local path
+    if parsed.scheme and not _is_drive_letter(location):
         raise CloudNativeOpenError(
             f"Range reads for {parsed.scheme}:// are not built in. "
             "Use an https URL, a local path, or a GDAL /vsicurl/ path."

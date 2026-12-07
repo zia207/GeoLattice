@@ -1033,9 +1033,11 @@ def _gdal_modules() -> Tuple[Any, Any, Any]:
     try:
         from osgeo import gdal, ogr, osr
     except ImportError as exc:
+        from geolattice.install_options import gdal_install_hint
+
         raise VectorOpenError(
             "GDAL/OGR Python bindings are required to open vector data. "
-            "Install the gdal package that matches the GDAL library on this machine."
+            + gdal_install_hint()
         ) from exc
     # gdal.UseExceptions() also imports osgeo.gdal_array, which fails when the
     # system GDAL bindings were compiled against NumPy 1.x. Vector I/O only

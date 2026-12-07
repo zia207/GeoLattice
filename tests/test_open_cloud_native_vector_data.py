@@ -2,6 +2,7 @@
 Tests for cloud-native vector, lakehouse, and GeoParquet profile readers.
 """
 
+import importlib
 import json
 import struct
 import threading
@@ -828,3 +829,34 @@ class TestErrors:
         dataset.close()
         assert dataset.format_name == "GeoParquet"
         assert dataset.layer.field_names == ("name",)
+
+
+class TestLocalPathParsing:
+    """Windows paths (C:\...) and file:// URLs are local files, not URL schemes."""
+
+    def test_drive_letter_is_not_a_url_scheme(self):
+        m = importlib.import_module("geolattice.vector.open_cloud_native_vector_data")  # the package exports a function of the same name
+
+        assert m._is_drive_letter("C:\data\map.pmtiles")
+        assert m._is_drive_letter("d:/data/map.pmtiles")
+        assert not m._is_drive_letter("s3://bucket/map.pmtiles")
+        assert not m._is_drive_letter("/home/user/map.pmtiles")
+
+    def test_local_path_and_file_url_open_as_files(self, tmp_path):
+        m = importlib.import_module("geolattice.vector.open_cloud_native_vector_data")  # the package exports a function of the same name
+
+        f = tmp_path / "bytes.bin"
+        f.write_bytes(b"0123456789")
+        for location in (str(f), f.as_uri()):
+            src = m._byte_source(location)
+            try:
+                assert isinstance(src, m._FileSource), location
+                assert src.read(2, 3) == b"234"
+            finally:
+                src.close()  # Windows cannot delete tmp_path while the file is open
+
+    def test_unknown_scheme_is_still_refused(self):
+        m = importlib.import_module("geolattice.vector.open_cloud_native_vector_data")  # the package exports a function of the same name
+
+        with pytest.raises(m.CloudNativeOpenError, match="gs://"):
+            m._byte_source("gs://bucket/map.pmtiles")

@@ -45,6 +45,7 @@ import os
 import re
 import sqlite3
 import subprocess
+import sys
 import threading
 import warnings
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -182,8 +183,15 @@ def _srid_from_wkb_values(values) -> int:
 def _find_spatialite() -> str:
     env = os.environ.get("SPATIALITE_LIBRARY_PATH")
     candidates = [env] if env else []
+    if env and sys.platform == "win32" and os.path.dirname(env):
+        # Windows looks for mod_spatialite.dll's own dependencies (libgeos, libproj, ...)
+        # on PATH, not next to the DLL, so put its folder first on PATH.
+        folder = os.path.dirname(os.path.abspath(env))
+        if folder.lower() not in os.environ.get("PATH", "").lower().split(os.pathsep):
+            os.environ["PATH"] = folder + os.pathsep + os.environ.get("PATH", "")
     candidates += [
         "mod_spatialite",
+        "mod_spatialite.dll",
         "mod_spatialite.so",
         "mod_spatialite.dylib",
         "/opt/homebrew/lib/mod_spatialite.dylib",
@@ -196,6 +204,12 @@ def _find_spatialite() -> str:
 _SPATIALITE_MISSING = (
     "Could not load mod_spatialite. Install it (apt install libsqlite3-mod-spatialite, "
     "brew install libspatialite, or conda install libspatialite) or set SPATIALITE_LIBRARY_PATH."
+    + (
+        " On Windows without conda, download mod_spatialite for Windows (amd64) from "
+        "https://www.gaia-gis.it/gaia-sins/ , unpack it, and set SPATIALITE_LIBRARY_PATH to the "
+        "full path of mod_spatialite.dll (its folder is added to PATH for its DLL dependencies)."
+        if sys.platform == "win32" else ""
+    )
 )
 
 

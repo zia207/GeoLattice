@@ -4,8 +4,9 @@ Run from anywhere: ``python Tutorials/home/build_home.py``.
 
 1. Counts the notebooks each chapter site renders (from its _quarto.yml) and writes the
    chapter tiles and the totals to _generated/.
-2. Writes getting_started.qmd from README.md, and user_guide.qmd and api_reference.qmd from
-   docs/, with repository-relative links pointed at GitHub.
+2. Writes getting_started.qmd from README.md (with docs/INSTALL_WINDOWS.md in its Windows
+   section), and install_windows.qmd, user_guide.qmd and
+   api_reference.qmd from docs/, with repository-relative links pointed at GitHub.
 3. Renders the site with Quarto into _site/ and copies it to docs/, next to docs/notebooks/.
 """
 
@@ -53,7 +54,7 @@ def notebook_counts():
     """Notebooks each chapter renders, split by prefix for the shared vector and raster site."""
     counts = []  # one count per tile
     for _, folder, prefix, *_ in CHAPTERS:  # each tile
-        render = yaml.safe_load((NOTEBOOKS / folder / "_quarto.yml").read_text())["project"]["render"]  # render list
+        render = yaml.safe_load((NOTEBOOKS / folder / "_quarto.yml").read_text(encoding="utf-8"))["project"]["render"]  # render list
         nbs = [r for r in render if r.endswith(".ipynb")]  # notebooks only
         counts.append(sum(r.startswith(prefix) for r in nbs) if prefix else len(nbs))  # count
     return counts
@@ -85,9 +86,13 @@ def write_generated(counts):
 def fix_links(text, source):
     """Point repository-relative links in a Markdown file at GitHub."""
     base = posixpath.dirname(source.relative_to(REPO).as_posix())  # folder of the source file
-    local = {"docs/USER_GUIDE.md": "user_guide.qmd", "docs/API_REFERENCE.md": "api_reference.qmd"}  # pages on this site
+    local = {"docs/USER_GUIDE.md": "user_guide.qmd", "docs/API_REFERENCE.md": "api_reference.qmd",
+             "docs/INSTALL_WINDOWS.md": "install_windows.qmd"}  # pages on this site
 
     def target(path, image):
+        if path.startswith(BLOB) and path[len(BLOB):].partition("#")[0] in local:  # GitHub link to a page on this site
+            path, _, frag = path[len(BLOB):].partition("#")
+            return local[path] + (f"#{frag}" if frag else "")
         if re.match(r"^(https?:|mailto:|#)", path):  # absolute or in-page
             return path
         path, _, frag = path.partition("#")  # keep anchors
@@ -103,19 +108,41 @@ def fix_links(text, source):
 def write_page(name, title, body, source):
     """A .qmd page from Markdown, without citation or dollar-math parsing."""
     front = f'---\ntitle: "{title}"\nfrom: markdown-citations-tex_math_dollars\n---\n\n'  # front matter
-    (HOME / name).write_text(front + fix_links(body, source))  # page
+    (HOME / name).write_text(front + fix_links(body, source), encoding="utf-8", newline="\n")  # page
 
 
 def readme_sections(names):
     """The README sections with the given level-2 headings, in order."""
-    text = (REPO / "README.md").read_text()  # README
+    text = (REPO / "README.md").read_text(encoding="utf-8")  # README
     parts = re.split(r"(?m)^(?=## )", text)  # level-2 sections
     return "\n".join(p for p in parts if p.splitlines()[0][3:].strip() in names)  # selected
 
 
+def with_windows_guide(text):
+    """Replace the README's short "Windows 10 and 11" section with the full Windows guide.
+
+    The guide (docs/INSTALL_WINDOWS.md) keeps its own page too. Here its links are resolved
+    against docs/ first and its headings move down two levels to sit under the
+    "### Windows 10 and 11" heading. Its own Contents list stays: the page's table of contents
+    stops at level 3, so the list is how readers jump to the guide's sections.
+    """
+    source = DOCS / "INSTALL_WINDOWS.md"  # the guide
+    guide = fix_links(drop_h1(source), source)  # links resolved from docs/
+    out, fenced = [], False  # demote headings outside code blocks
+    for line in guide.splitlines():
+        if line.startswith("```"):
+            fenced = not fenced
+        out.append("##" + line if not fenced and re.match(r"#{2,4} ", line) else line)
+    guide = "\n".join(out)
+    section = re.compile(r"(?ms)^### Windows 10 and 11\n.*?(?=^### |^## )")  # README's short section
+    if not section.search(text):
+        raise SystemExit("README.md has no '### Windows 10 and 11' section to replace")
+    return section.sub(lambda _: "### Windows 10 and 11\n\n" + guide.strip() + "\n\n", text, count=1)
+
+
 def drop_h1(path):
     """A Markdown file without its first-level title."""
-    return re.sub(r"\A# .*\n+", "", path.read_text(), count=1)  # body
+    return re.sub(r"\A# .*\n+", "", path.read_text(encoding="utf-8"), count=1)  # body
 
 
 def main():
@@ -124,7 +151,10 @@ def main():
     print("notebooks per chapter:", dict(zip([c[0] for c in CHAPTERS], counts)), "total", total)  # report
 
     write_page("getting_started.qmd", "Getting Started",
-               readme_sections({"Installation", "Quick start", "GPU support", "Distributed computing"}), REPO / "README.md")  # install and quick start
+               with_windows_guide(readme_sections({"Installation", "Quick start", "GPU support", "Distributed computing"})),
+               REPO / "README.md")  # install (with the full Windows guide) and quick start
+    write_page("install_windows.qmd", "Installing on Windows 10 and 11", drop_h1(DOCS / "INSTALL_WINDOWS.md"),
+               DOCS / "INSTALL_WINDOWS.md")  # Windows installation guide
     write_page("user_guide.qmd", "User Guide", drop_h1(DOCS / "USER_GUIDE.md"), DOCS / "USER_GUIDE.md")  # full guide
     write_page("api_reference.qmd", "API Reference", drop_h1(DOCS / "API_REFERENCE.md"), DOCS / "API_REFERENCE.md")  # API
 

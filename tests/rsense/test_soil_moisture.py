@@ -14,11 +14,19 @@ def test_registered_as_rsense_submodule():
     assert "soil_moisture" in rs.__all__
 
 
-def test_outlined_functions_raise_not_implemented():
+def test_placeholder_helper_names_the_module():
+    """Every outlined function is implemented now; the placeholder helper still names its module."""
     with pytest.raises(NotImplementedError, match="module 11"):
-        sm.change_detection(xr.DataArray(np.zeros(3), dims="time"))
-    with pytest.raises(NotImplementedError, match="module 1"):
-        sm.load_soilgrids("aoi.geojson")
+        sm._todo(11)
+
+
+def test_change_detection_scales_between_dry_and_wet_references():
+    """Relative soil moisture is 0 at the dry reference, 1 at the wet one (Wagner et al. 1999)."""
+    s = xr.DataArray(np.r_[np.full(10, -20.0), np.full(10, -10.0), np.linspace(-20, -10, 5)], dims="time")
+    out = sm.change_detection(s).values
+    np.testing.assert_allclose(out[-5:], [0, 0.25, 0.5, 0.75, 1])
+    # fewer observations than min_obs (20) gives no references, so no estimate
+    assert np.isnan(sm.change_detection(xr.DataArray(np.zeros(3), dims="time")).values).all()
 
 
 def test_public_names_are_exported():

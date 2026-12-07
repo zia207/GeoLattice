@@ -5,7 +5,7 @@ This package provides a unified interface for vector, raster, and point cloud da
 with native support for multi-core CPU and GPU acceleration.
 """
 
-__version__ = "0.3.49"
+__version__ = "0.3.50"
 __author__ = "GeoLattice Contributors"
 __license__ = "MIT"
 

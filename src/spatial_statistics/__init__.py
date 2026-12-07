@@ -61,7 +61,7 @@ from .gwmodel import (
 )
 from .weights import KNN, Queen, Rook, W
 
-__version__ = "0.3.49"
+__version__ = "0.3.50"
 __author__ = "GeoLattice Contributors"
 __license__ = "MIT"
 

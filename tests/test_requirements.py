@@ -22,7 +22,7 @@ def _load_tool():
 
 
 def _lines(path=REQ):
-    return [l.strip() for l in path.read_text().splitlines() if l.strip() and not l.strip().startswith("#")]
+    return [l.strip() for l in path.read_text(encoding="utf-8").splitlines() if l.strip() and not l.strip().startswith("#")]
 
 
 def _name(req: str) -> str:
@@ -44,7 +44,7 @@ def test_one_line_per_package():
 def test_up_to_date_with_pyproject():
     """Regenerating from pyproject.toml gives the committed file (python tools/make_requirements.py)."""
     pytest.importorskip("tomllib")
-    assert _load_tool().render() == REQ.read_text()
+    assert _load_tool().render() == REQ.read_text(encoding="utf-8")
 
 
 def test_covers_everything_in_option_all():
@@ -65,7 +65,7 @@ def test_opt_in_groups_stay_out(pkg):
 
 
 def test_pyproject_reads_dependencies_from_file():
-    text = (ROOT / "pyproject.toml").read_text()
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert re.search(r'^dynamic = \["dependencies"\]', text, re.M)
     assert 'dependencies = { file = ["requirements.txt"] }' in text
 
@@ -87,9 +87,29 @@ def test_helper_files_include_requirements():
     assert not any("cuda11x" in l or "cuda12x" in l for l in gpu)
 
 
+def _marker(pkg: str, python_version: str, sys_platform: str) -> bool:
+    req = Requirement(next(l for l in _lines() if _name(l) == pkg))
+    return req.marker is None or req.marker.evaluate(
+        {"python_version": python_version, "sys_platform": sys_platform})
+
+
 def test_snaphu_skipped_where_it_has_no_wheel():
-    """snaphu has no wheel for Python 3.14 and its source fails with GCC 14+."""
-    line = next(l for l in _lines() if _name(l) == "snaphu")
-    req = Requirement(line)
-    assert not req.marker.evaluate({"python_version": "3.14"})
-    assert req.marker.evaluate({"python_version": "3.11"})
+    """snaphu has no wheel for Python 3.14 or Windows, and its source fails with GCC 14+."""
+    assert not _marker("snaphu", "3.14", "linux")
+    assert _marker("snaphu", "3.11", "linux")
+    assert not _marker("snaphu", "3.11", "win32")
+
+
+@pytest.mark.parametrize("version", ["3.11", "3.14"])
+def test_gdal_skipped_on_windows(version):
+    """PyPI has no Windows wheels for gdal; Windows users install it from conda-forge or geospatial-wheels."""
+    assert _marker("gdal", version, "linux")
+    assert not _marker("gdal", version, "win32")
+
+
+@pytest.mark.parametrize("pkg", ["fiona", "cloth-simulation-filter"])
+def test_skipped_on_windows_python_314(pkg):
+    """No Windows wheel for Python 3.14; GeoLattice works without them (pyogrio, built-in CSF)."""
+    assert _marker(pkg, "3.11", "win32")
+    assert not _marker(pkg, "3.14", "win32")
+    assert _marker(pkg, "3.14", "linux")

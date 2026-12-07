@@ -20,6 +20,7 @@ the smallest installation option that contains it, for use in ``ImportError`` me
 from __future__ import annotations
 
 import re
+import sys
 from functools import lru_cache
 from typing import Dict, Optional, Set
 
@@ -108,4 +109,21 @@ def install_hint(extra: str) -> str:
     return hint
 
 
-__all__ = ["INSTALL_OPTIONS", "install_hint", "option_for"]
+def gdal_install_hint() -> str:
+    """How to get the GDAL Python bindings (``osgeo``) on this platform.
+
+    pip installs the ``gdal`` package on Linux and macOS, where it compiles against the
+    system GDAL library. PyPI has no Windows wheels for it, so on Windows it is skipped and
+    the bindings come from conda-forge or from Christoph Gohlke's geospatial wheels.
+    """
+    if sys.platform == "win32":
+        return (
+            "On Windows, PyPI has no GDAL wheels: install GDAL from conda-forge "
+            "(conda install -c conda-forge gdal) or install the gdal wheel for your Python "
+            "version from https://github.com/cgohlke/geospatial-wheels/releases "
+            "(tools/install_windows.ps1 in the GeoLattice repository does this for you)."
+        )
+    return "Install the gdal package that matches the GDAL library on this machine."
+
+
+__all__ = ["INSTALL_OPTIONS", "gdal_install_hint", "install_hint", "option_for"]

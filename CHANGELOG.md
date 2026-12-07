@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.50] - 2026-12-06
+
+### Fixed
+- ``open_cloud_native_vector_data`` (and ``geolattice.web`` PMTiles export) opens local PMTiles and COPC files on Windows: a path such as ``C:\data\map.pmtiles`` was read as a ``c://`` URL (``Range reads for c:// are not built in``), and ``file:///C:/...`` URLs now map to Windows paths.
+- ``geolattice.geolatticedb`` on Windows: when ``SPATIALITE_LIBRARY_PATH`` points at ``mod_spatialite.dll``, its folder is put on ``PATH`` so Windows finds the DLLs it depends on, and the "Could not load mod_spatialite" message says how to get it on Windows.
+- Two out-of-date tests updated: ``test_soil_moisture`` (``change_detection`` and ``load_soilgrids`` are implemented now) and the PyCausalML install message in ``test_spatialcausal_core``.
+- ``test_windows/`` holds the scripts and results of a full Windows run: all 476 modules import, and 1,997 tests give 1,782 passed, 0 failed and 215 skipped.
+- ``geolattice.geostatistics.ml.regression_kriging_tf`` no longer fails to import on Windows and macOS with ``AttributeError: module 'os' has no attribute 'RTLD_NOLOAD'``; its CUDA cuBLAS preloading now runs on Linux only.
+- Windows 10 and 11 support for ``pip install geolattice`` on Python 3.11 and 3.14. PyPI has no Windows wheels for ``gdal``, so it is now skipped on Windows (``sys_platform != "win32"``) instead of failing the install; ``snaphu`` is skipped on Windows, and ``fiona`` and ``cloth-simulation-filter`` on Windows with Python 3.14, where they have no wheels (GeoLattice falls back to pyogrio, its built-in cloth simulation filter and ``unwrap(method="native")``). New ``tools/install_windows.ps1`` creates a virtual environment, installs the matching GDAL wheel from cgohlke/geospatial-wheels and then GeoLattice; README and the user guide have a "Windows 10 and 11" section (conda or pip), and ``docs/INSTALL_WINDOWS.md`` is a step-by-step Windows installation guide with checks, Jupyter setup and troubleshooting. GDAL import errors now say how to get GDAL on Windows (``geolattice.install_options.gdal_install_hint``). Windows and macOS added to the PyPI classifiers. ``tools/make_requirements.py`` and ``tests/test_requirements.py`` read and write files as UTF-8 with LF line endings, so they work on Windows.
+
 ### Changed
 - Ready for PyPI: a one-line package summary (PyPI allows 512 characters), Zia Ahmed as author, project links to the website, absolute links in the README so it renders on PyPI, and ``.github/workflows/publish.yml``, which builds wheels for Linux, macOS and Windows (CPython 3.10 to 3.14) and the sdist and publishes them with trusted publishing (PyPI on a GitHub release, TestPyPI when run by hand)
 - ``pycausalml`` is no longer installed from its GitHub release URL by ``requirements.txt`` or ``geolattice[spatialcausal-causalml]``, because PyPI refuses packages with URL dependencies; install it with ``pip install`` and the wheel URL given in the user guide

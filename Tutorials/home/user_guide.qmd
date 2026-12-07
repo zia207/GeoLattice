@@ -531,9 +531,32 @@ print(report.ok)                                                   # True when C
 
 ## Installation
 
-GDAL and PROJ must already be installed, and the Python GDAL bindings must match that GDAL library. Install them with your system package manager or conda before using pip. Building from source also needs a C compiler (for `geolattice.spatial_analysis._suitability`) and NumPy.
+GDAL and PROJ must already be installed, and the Python GDAL bindings must match that GDAL library. Install them with your system package manager or conda before using pip. Building from source also needs a C compiler (for `geolattice.spatial_analysis._suitability`) and NumPy. On Windows, see [Windows 10 and 11](#windows-10-and-11) below.
 
-Installing GeoLattice installs every runtime dependency listed in [`requirements.txt`](https://github.com/zia207/GeoLattice/blob/main/requirements.txt), whether you install from PyPI, the wheel or the sdist (`pip install dist/geolattice-0.3.49-cp311-cp311-linux_x86_64.whl` or `pip install dist/geolattice-0.3.49.tar.gz`). That list is the conflict-free set that installation option 6 (`geolattice[all]`) resolves to: about 80 packages, including PyTorch. `pip install -r requirements.txt` installs the same set without GeoLattice itself.
+Installing GeoLattice installs every runtime dependency listed in [`requirements.txt`](https://github.com/zia207/GeoLattice/blob/main/requirements.txt), whether you install from PyPI, the wheel or the sdist (`pip install dist/geolattice-0.3.50-cp311-cp311-linux_x86_64.whl` or `pip install dist/geolattice-0.3.50.tar.gz`). That list is the conflict-free set that installation option 6 (`geolattice[all]`) resolves to: about 80 packages, including PyTorch. `pip install -r requirements.txt` installs the same set without GeoLattice itself.
+
+### Windows 10 and 11
+
+GeoLattice publishes 64-bit Windows wheels for Python 3.10 to 3.14, and its dependencies install from wheels on Windows with Python 3.11 and 3.14. The one exception is GDAL: PyPI has no Windows wheels for the GDAL Python bindings (`osgeo`), so pip skips the `gdal` package on Windows and you install it first, either way below. The [Windows installation guide](install_windows.qmd) has every step, a check of the installation, Jupyter setup and troubleshooting. Use 64-bit Python from [python.org](https://www.python.org/downloads/windows/) or conda; the Microsoft Store Python also works.
+
+**With conda (recommended).** conda-forge has GDAL for every Python version:
+
+```powershell
+conda create -n geolattice -c conda-forge python=3.11 gdal   # or python=3.14
+conda activate geolattice
+python -m pip install geolattice
+```
+
+**With pip only.** [`tools/install_windows.ps1`](https://github.com/zia207/GeoLattice/blob/main/tools/install_windows.ps1) creates a virtual environment, installs the GDAL wheel for that Python from [cgohlke/geospatial-wheels](https://github.com/cgohlke/geospatial-wheels/releases), installs GeoLattice and checks that both import:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\install_windows.ps1 -PythonVersion 3.11
+powershell -ExecutionPolicy Bypass -File tools\install_windows.ps1 -PythonVersion 3.14 -Venv .venv-geolattice314
+```
+
+To do the same by hand, download the `gdal-<version>-cp311-cp311-win_amd64.whl` (or `cp314-cp314`) file from the newest geospatial-wheels release that has one for your Python, then run `py -3.11 -m pip install <that file>` followed by `py -3.11 -m pip install geolattice`.
+
+A few optional dependencies have no Windows wheel and are skipped there; GeoLattice falls back to its own code: `snaphu` (InSAR unwrapping uses `unwrap(method="native")`), and on Python 3.14 `cloth-simulation-filter` (`rsense.lidar` uses its built-in cloth simulation filter) and `fiona` (vector I/O uses pyogrio). Installing from the sdist instead of a wheel needs the Microsoft C++ Build Tools for the `_suitability` C extension.
 
 ### Installation options
 
@@ -557,11 +580,11 @@ python3 -m pip install "geolattice[remote-sensing]"   # 5. ... + remote sensing
 python3 -m pip install "geolattice[all]"              # 6. all
 ```
 
-To install from a local wheel instead of an index, name the file: `python3 -m pip install "geolattice[geostats] @ file:///path/to/dist/geolattice-0.3.49-cp311-cp311-linux_x86_64.whl"`. A plain `geolattice` (no brackets) installs every package in `requirements.txt`, the same set as `geolattice[all]`.
+To install from a local wheel instead of an index, name the file: `python3 -m pip install "geolattice[geostats] @ file:///path/to/dist/geolattice-0.3.50-cp311-cp311-linux_x86_64.whl"`. A plain `geolattice` (no brackets) installs every package in `requirements.txt`, the same set as `geolattice[all]`.
 
 Both a plain install and `geolattice[all]` leave out a few groups that need special hardware or conflict with other packages. Add them by name when you need them: `compute`, `geostatistics-gpu` and `rsense-gpu` (CUDA GPUs), `geostatistics-h2o` (Java) and `geostatistics-tensorflow`, `rsense-uav-dl` and `rsense-vision` (large vision models), `rsense-biopar` (needs pandas below 3), `distributed-gpu` (CUDA GPUs), `distributed-hpc` (SLURM, PBS and Kubernetes), `distributed-spark` (Apache Sedona, needs Java 17 or newer) and `dev`.
 
-A few dependencies have no prebuilt wheel for the newest Python versions and are compiled during install: fiona on Python 3.14 and `cloth-simulation-filter` (lidar); they need a C/C++ compiler. `snaphu` (InSAR phase unwrapping) has no Python 3.14 wheel and its source does not build with GCC 14 or newer, so it is installed on Python 3.13 and older only; on 3.14 use `rsense.insar.unwrap(method="native")`.
+A few dependencies have no prebuilt wheel for the newest Python versions. On Linux and macOS they are compiled during install and need a C/C++ compiler: fiona on Python 3.14 and `cloth-simulation-filter` (lidar). On Windows they are skipped on Python 3.14 instead, and GeoLattice uses pyogrio and its built-in cloth simulation filter. `snaphu` (InSAR phase unwrapping) has no Python 3.14 or Windows wheel and its source does not build with GCC 14 or newer, so it is installed on Linux and macOS with Python 3.13 and older only; elsewhere use `rsense.insar.unwrap(method="native")`.
 
 `requirements.txt` is generated from the extras in `pyproject.toml`. After changing an extra, run `python3 tools/make_requirements.py` and rebuild the wheel; `python3 tools/make_requirements.py --check` reports whether the file is current, and `tests/test_requirements.py` fails until it is.
 
@@ -575,7 +598,7 @@ python3 -m build
 python3 -m pip install dist/geolattice-*.whl
 ```
 
-`python3 -m build` writes a platform wheel (C extension) such as `dist/geolattice-0.3.49-cp311-cp311-linux_x86_64.whl` and `dist/geolattice-0.3.49.tar.gz`. The wheel works only with the Python version it was built with; for another version, build from the sdist with that Python: `python3 -m pip wheel --no-deps -w dist dist/geolattice-0.3.49.tar.gz`.
+`python3 -m build` writes a platform wheel (C extension) such as `dist/geolattice-0.3.50-cp311-cp311-linux_x86_64.whl` and `dist/geolattice-0.3.50.tar.gz`. The wheel works only with the Python version it was built with; for another version, build from the sdist with that Python: `python3 -m pip wheel --no-deps -w dist dist/geolattice-0.3.50.tar.gz`.
 
 The `rsense-sar` extra includes `h5py` for reading NISAR HDF5 products. See the NISAR
 examples in the remote-sensing section below for `inspect_hdf5`, Level-1/Level-2 readers,
@@ -621,6 +644,7 @@ python3 -m pip install -e ".[spatial-statistics-all]"  # all spatial-statistics 
 python3 -m pip install -e ".[spatialcausal]"         # spatial causal inference (spatial-statistics, scikit-learn, geopandas)
 python3 -m pip install -e ".[spatialcausal-viz]"     # matplotlib plots for geolattice.spatial_analysis.spatialcausal
 python3 -m pip install -e ".[spatialcausal-causalml]" # PyCausalML estimators through PyCausalMLAdapter
+python3 -m pip install https://github.com/zia207/PyCausalML/releases/download/v0.2.0/pycausalml-0.2.0-py3-none-any.whl  # PyCausalML itself (not on PyPI)
 python3 -m pip install -e ".[spatialcausal-all]"     # all of the above
 python3 -m pip install -e ".[web]"                   # web / cloud GIS: GeoParquet, COG, tiles, tile + OGC API server
 python3 -m pip install -e ".[web-cloud]"             # adds s3fs / gcsfs / adlfs and DuckDB
@@ -2385,7 +2409,7 @@ Other entry points include ``SpatialPlus``, ``SpatialDRLearner``, ``GWDML``,
 ``SpatialSyntheticControl``, ``BayesianSpatialCausal``, ``ClusterRandomizedDesign``,
 ``power_analysis``, ``SpatialGranger``, ``GCCM`` and ``SpatialNOTEARS``. Plots
 (``geolattice.spatial_analysis.spatialcausal.viz``) need ``geolattice[spatialcausal-viz]``;
-``PyCausalMLAdapter`` needs ``geolattice[spatialcausal-causalml]``.
+``PyCausalMLAdapter`` needs ``geolattice[spatialcausal-causalml]`` and PyCausalML, which is not on PyPI: ``pip install https://github.com/zia207/PyCausalML/releases/download/v0.2.0/pycausalml-0.2.0-py3-none-any.whl``.
 
 ### Web and cloud GIS
 

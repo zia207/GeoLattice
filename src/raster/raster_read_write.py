@@ -653,9 +653,11 @@ def _gdal_modules() -> Tuple[Any, Any]:
     try:
         from osgeo import gdal, osr
     except ImportError as exc:
+        from geolattice.install_options import gdal_install_hint
+
         raise RasterOpenError(
             "GDAL Python bindings are required for raster I/O. "
-            "Install the gdal package that matches the GDAL library on this machine."
+            + gdal_install_hint()
         ) from exc
     gdal._UseExceptions()
     osr._UseExceptions()

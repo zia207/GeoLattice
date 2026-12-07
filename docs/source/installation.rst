@@ -4,7 +4,8 @@ Installation
 Requirements
 ------------
 
-GeoLattice requires Python 3.9 or higher.
+GeoLattice requires Python 3.10 or higher (tested on 3.11 and 3.14) on Linux, macOS and
+Windows 10 or 11 (64-bit).
 
 Core Dependencies
 ~~~~~~~~~~~~~~~~~
@@ -13,7 +14,7 @@ Core Dependencies
 * SciPy >= 1.7.0
 * Pandas >= 1.3.0
 * Shapely >= 1.8.0
-* GDAL >= 3.3.0
+* GDAL >= 3.3.0 (on Windows, install it first; see below)
 * PyProj >= 3.2.0
 
 Basic Installation
@@ -22,6 +23,29 @@ Basic Installation
 Install from PyPI::
 
     pip install geolattice
+
+Windows 10 and 11
+~~~~~~~~~~~~~~~~~
+
+PyPI has no Windows wheels for the GDAL Python bindings, so pip skips the ``gdal``
+package on Windows. Install GDAL first, with conda::
+
+    conda create -n geolattice -c conda-forge python=3.11 gdal   # or python=3.14
+    conda activate geolattice
+    python -m pip install geolattice
+
+or with pip only, using the script in the repository, which installs the matching GDAL
+wheel from https://github.com/cgohlke/geospatial-wheels and then GeoLattice::
+
+    powershell -ExecutionPolicy Bypass -File tools\install_windows.ps1 -PythonVersion 3.11
+
+The full step-by-step guide, with checks, Jupyter setup and troubleshooting, is
+``docs/INSTALL_WINDOWS.md`` in the repository:
+https://github.com/zia207/GeoLattice/blob/main/docs/INSTALL_WINDOWS.md
+
+On Windows, ``snaphu`` is not installed (InSAR unwrapping uses ``method="native"``), and
+on Python 3.14 neither are ``fiona`` and ``cloth-simulation-filter``; GeoLattice works
+without them.
 
 Install from source::
 
@@ -109,6 +133,6 @@ Verifying Installation
 
 To verify your installation::
 
-    python -c "import geolattice; print(geolattice.__version__)"
+    python -c "import geolattice; from osgeo import gdal; print(geolattice.__version__, gdal.__version__)"
 
 You should see the version number printed.
