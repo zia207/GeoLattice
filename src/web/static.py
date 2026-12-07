@@ -102,18 +102,25 @@ class _RangeHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(self._remaining))
         stat = os.stat(path)
         self.send_header("ETag", f'"{stat.st_mtime_ns:x}-{size:x}"')
+        # Count before the headers go out: a client may read the counters as soon as it has
+        # the headers (remote_info reads nothing else), before this thread writes the body.
+        if self.command == "GET":
+            self.server.count(self._remaining, request=True)
+            self._counted = True
         self.end_headers()
         return handle
 
     def copyfile(self, source: Any, destination: Any) -> None:
-        # Count before writing: a client may check the counters as soon as it has the last byte.
         remaining = getattr(self, "_remaining", None)
-        self.server.count(0, request=True)
+        counted = getattr(self, "_counted", False)
+        if not counted:  # files send_head did not count (directory listings)
+            self.server.count(0, request=True)
         while remaining is None or remaining > 0:
             chunk = source.read(65536 if remaining is None else min(65536, remaining))
             if not chunk:
                 break
-            self.server.count(len(chunk))
+            if not counted:
+                self.server.count(len(chunk))
             destination.write(chunk)
             if remaining is not None:
                 remaining -= len(chunk)

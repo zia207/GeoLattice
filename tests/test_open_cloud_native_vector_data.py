@@ -832,12 +832,12 @@ class TestErrors:
 
 
 class TestLocalPathParsing:
-    """Windows paths (C:\...) and file:// URLs are local files, not URL schemes."""
+    r"""Windows paths (C:\...) and file:// URLs are local files, not URL schemes."""
 
     def test_drive_letter_is_not_a_url_scheme(self):
         m = importlib.import_module("geolattice.vector.open_cloud_native_vector_data")  # the package exports a function of the same name
 
-        assert m._is_drive_letter("C:\data\map.pmtiles")
+        assert m._is_drive_letter(r"C:\data\map.pmtiles")
         assert m._is_drive_letter("d:/data/map.pmtiles")
         assert not m._is_drive_letter("s3://bucket/map.pmtiles")
         assert not m._is_drive_letter("/home/user/map.pmtiles")

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- ``geolattice.web.static_server`` counts a request's bytes before sending its headers, so ``stats`` is exact as soon as a client has the response. A client that read only the headers (``remote_info``) could see its byte counted after a later ``reset()``; ``test_static_server_ranges_counters_and_cors`` failed for that reason in the Windows Python 3.11 CI job (``bytes`` 101 instead of 100)
+- Raw strings for the Windows paths in ``tests/test_open_cloud_native_vector_data.py`` (they raised ``DeprecationWarning: invalid escape sequence``)
+
 ### Changed
 - ``.github/workflows/publish.yml`` has a ``test-windows`` job: on Windows with Python 3.11 and 3.14 it installs the built Windows wheel with ``tools/install_windows.ps1`` (GDAL from cgohlke/geospatial-wheels), imports every module and runs the Windows-sensitive tests (packaging, paths, GDAL, raster and vector I/O, SpatiaLite, web and cloud-native formats). The PyPI and TestPyPI uploads wait for it and do not run if it fails.
 - README (the PyPI description): a Windows note under the install line, a pip route that downloads ``install_windows.ps1`` and step-by-step manual commands; the "Moving from PyGIS" section is removed (the rename is described in the 0.3.49 entry below)
