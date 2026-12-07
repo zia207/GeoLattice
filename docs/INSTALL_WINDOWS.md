@@ -88,6 +88,7 @@ Script parameters:
 | Parameter | Default | Meaning |
 |---|---|---|
 | `-PythonVersion` | `3.11` | Python version, picked with the `py` launcher (`py -3.11`) |
+| `-PythonExe` | none | Path of a `python.exe` to create the environment with, in place of the `py` launcher; `-PythonVersion` is then ignored |
 | `-Venv` | `.venv-geolattice` | Folder of the virtual environment; created if missing, reused if present |
 | `-Package` | `geolattice` | What to install: `geolattice` from PyPI, an extra such as `"geolattice[geostats]"`, a wheel file, or `.` for a source checkout |
 

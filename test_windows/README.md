@@ -95,6 +95,8 @@ python test_windows\import_all_modules.py
 python test_windows\run_tests.py
 ```
 
+On every release, the `test-windows` job of [`.github/workflows/publish.yml`](../.github/workflows/publish.yml) does a shorter version of this on Python 3.11 and 3.14: it installs the new Windows wheel with `install_windows.ps1`, runs `import_all_modules.py` and the 14 Windows-sensitive test files, and stops the PyPI upload if anything fails. Its results are kept as the `test-windows-py3.11` and `test-windows-py3.14` artifacts of the run.
+
 `run_tests.py --only rsense` runs only the test files whose path contains `rsense`; `--timeout` sets the per-test limit in seconds. The tests import the installed package, so rebuild and reinstall the wheel after changing `src/`.
 
 ## Not covered

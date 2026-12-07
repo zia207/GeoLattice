@@ -2,6 +2,8 @@
 #
 # - Publishing a GitHub release (tag vX.Y.Z, matching the version in pyproject.toml) uploads to PyPI.
 # - Running the workflow by hand (Actions > Publish to PyPI > Run workflow) uploads to TestPyPI.
+# - Before either upload, the Windows wheels are installed with tools/install_windows.ps1 on
+#   Python 3.11 and 3.14 and tested (job test-windows). A failure there stops the upload.
 #
 # PyPI and TestPyPI must each list this repository as a trusted publisher:
 # owner zia207, repository GeoLattice, workflow publish.yml, environment pypi or testpypi.
@@ -84,11 +86,77 @@ jobs:
           name: sdist
           path: dist/*.tar.gz
 
+  test-windows:
+    # PyPI has no GDAL wheel for Windows, so this installs the way docs/INSTALL_WINDOWS.md
+    # tells users to: tools/install_windows.ps1 with the GDAL wheel from geospatial-wheels,
+    # then the Windows wheel built above. Nothing is uploaded unless this passes.
+    name: Install and test on Windows, Python ${{ matrix.python }}
+    needs: [wheels]
+    if: always() && needs.wheels.result == 'success'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        id: py
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: wheels-windows-latest
+          path: wheelhouse
+      - name: Install GDAL and GeoLattice with tools/install_windows.ps1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "cp" + "${{ matrix.python }}".Replace(".", "")
+          $wheel = Get-ChildItem wheelhouse -Filter "geolattice-*-$tag-$tag-win_amd64.whl" | Select-Object -First 1
+          if (-not $wheel) { throw "No $tag Windows wheel in wheelhouse" }
+          Write-Host "Testing $($wheel.Name)"
+          & powershell -NoProfile -ExecutionPolicy Bypass -File tools\install_windows.ps1 `
+            -PythonExe "${{ steps.py.outputs.python-path }}" -Venv "$env:RUNNER_TEMP\venv" -Package $wheel.FullName
+          if ($LASTEXITCODE -ne 0) { throw "install_windows.ps1 failed ($LASTEXITCODE)" }
+      - name: Import every module
+        run: |
+          $py = "$env:RUNNER_TEMP\venv\Scripts\python.exe"
+          & $py test_windows\import_all_modules.py results
+          if ($LASTEXITCODE -ne 0) { throw "Some modules failed to import (see results/module_imports.csv)" }
+      - name: Run the Windows-sensitive tests
+        # Packaging, file paths, GDAL I/O, CRS, raster and vector I/O, SpatiaLite, web and
+        # cloud-native formats: about 2 minutes. The full suite (24 minutes) is in test_windows/.
+        run: |
+          $py = "$env:RUNNER_TEMP\venv\Scripts\python.exe"
+          & $py -m pip install pytest pytest-timeout
+          if ($LASTEXITCODE -ne 0) { throw "pip install pytest failed" }
+          & $py -m pytest -o addopts="" -p no:cacheprovider --timeout 300 -rs `
+            --junitxml results\junit.xml `
+            tests\test_requirements.py tests\test_install_options.py `
+            tests\test_raster_read_write.py tests\test_vector_raster_crs.py `
+            tests\test_basic_raster_operation.py tests\test_multidimensional_raster.py `
+            tests\test_open_imagery.py tests\test_open_vectors_data.py `
+            tests\test_write_vector_data.py tests\test_open_cloud_native_vector_data.py `
+            tests\test_terrain_analysis.py tests\test_surface_hydrology.py `
+            tests\test_geolatticedb.py tests\test_web.py
+          if ($LASTEXITCODE -ne 0) { throw "pytest failed ($LASTEXITCODE)" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-windows-py${{ matrix.python }}
+          path: results/
+          if-no-files-found: ignore
+
   publish-pypi:
     name: Upload to PyPI
-    # always() with explicit results, so the upload waits for both builds and nothing else
-    if: always() && github.event_name == 'release' && needs.wheels.result == 'success' && needs.sdist.result == 'success'
-    needs: [wheels, sdist]
+    # always() with explicit results, so the upload waits for the builds and the Windows test
+    if: always() && github.event_name == 'release' && needs.wheels.result == 'success' && needs.sdist.result == 'success' && needs.test-windows.result == 'success'
+    needs: [wheels, sdist, test-windows]
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -108,8 +176,8 @@ jobs:
   publish-testpypi:
     name: Upload to TestPyPI
     # always(): the version check is skipped on manual runs and must not skip the upload
-    if: always() && github.event_name == 'workflow_dispatch' && needs.wheels.result == 'success' && needs.sdist.result == 'success'
-    needs: [wheels, sdist]
+    if: always() && github.event_name == 'workflow_dispatch' && needs.wheels.result == 'success' && needs.sdist.result == 'success' && needs.test-windows.result == 'success'
+    needs: [wheels, sdist, test-windows]
     runs-on: ubuntu-latest
     environment:
       name: testpypi

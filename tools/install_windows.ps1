@@ -17,6 +17,10 @@
 .PARAMETER PythonVersion
     Python version to use through the "py" launcher, for example 3.11 or 3.14.
 
+.PARAMETER PythonExe
+    Path of the Python interpreter to create the environment with. When given, it is used in
+    place of the "py" launcher and -PythonVersion is ignored (CI uses this).
+
 .PARAMETER Venv
     Folder of the virtual environment to create (or reuse).
 
@@ -33,6 +37,7 @@
 [CmdletBinding()]
 param(
     [string]$PythonVersion = "3.11",
+    [string]$PythonExe = "",
     [string]$Venv = ".venv-geolattice",
     [string]$Package = "geolattice"
 )
@@ -49,13 +54,19 @@ function Invoke-Checked {
 }
 
 # 1. Virtual environment
-if (-not (Get-Command py -ErrorAction SilentlyContinue)) {
-    throw "The Python launcher 'py' was not found. Install 64-bit Python $PythonVersion from python.org."
-}
 $python = Join-Path $Venv "Scripts\python.exe"
 if (-not (Test-Path $python)) {
-    Write-Host "Creating virtual environment $Venv with Python $PythonVersion"
-    Invoke-Checked py @("-$PythonVersion", "-m", "venv", $Venv)
+    if ($PythonExe) {
+        if (-not (Test-Path $PythonExe)) { throw "Python interpreter not found: $PythonExe" }
+        Write-Host "Creating virtual environment $Venv with $PythonExe"
+        Invoke-Checked $PythonExe @("-m", "venv", $Venv)
+    } else {
+        if (-not (Get-Command py -ErrorAction SilentlyContinue)) {
+            throw "The Python launcher 'py' was not found. Install 64-bit Python $PythonVersion from python.org."
+        }
+        Write-Host "Creating virtual environment $Venv with Python $PythonVersion"
+        Invoke-Checked py @("-$PythonVersion", "-m", "venv", $Venv)
+    }
 }
 Invoke-Checked $python @("-m", "pip", "install", "--upgrade", "pip")
 
@@ -72,8 +83,11 @@ if ($LASTEXITCODE -eq 0) { $haveGdal = $true; Write-Host "GDAL bindings already 
 if (-not $haveGdal) {
     $pattern = "^gdal-[\d.]+-$tag-$tag-win_amd64\.whl$"
     Write-Host "Looking for a GDAL wheel matching $tag in cgohlke/geospatial-wheels"
+    $headers = @{ "User-Agent" = "geolattice-install" }
+    # A token (set in CI) lifts the GitHub API limit of 60 anonymous requests an hour
+    if ($env:GITHUB_TOKEN) { $headers["Authorization"] = "Bearer $env:GITHUB_TOKEN" }
     $releases = Invoke-RestMethod -Uri "https://api.github.com/repos/cgohlke/geospatial-wheels/releases?per_page=30" `
-        -Headers @{ "User-Agent" = "geolattice-install" } -ErrorAction Stop
+        -Headers $headers -ErrorAction Stop
     $asset = $null
     foreach ($release in $releases) {
         $asset = $release.assets | Where-Object { $_.name -match $pattern } | Select-Object -First 1
