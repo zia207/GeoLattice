@@ -182,6 +182,34 @@ def test_static_server_ranges_counters_and_cors(tmp_path):
         web.static_server(tmp_path / "f.bin")
 
 
+def test_static_server_reset_excludes_inflight_response(tmp_path, monkeypatch):
+    import urllib.request
+
+    payload = b"x" * 1024
+    (tmp_path / "f.bin").write_bytes(payload)
+    copying = threading.Event()
+    release = threading.Event()
+    copyfile = web._RangeHandler.copyfile
+
+    def paused_copyfile(self, source, destination):
+        copying.set()
+        if not release.wait(timeout=5):
+            raise TimeoutError("Timed out waiting to release the response")
+        copyfile(self, source, destination)
+
+    monkeypatch.setattr(web._RangeHandler, "copyfile", paused_copyfile)
+    with web.static_server(tmp_path) as srv:
+        try:
+            with urllib.request.urlopen(srv.url + "/f.bin", timeout=5) as resp:
+                assert copying.wait(timeout=5)
+                srv.reset()
+                release.set()
+                assert resp.read() == payload
+        finally:
+            release.set()
+        assert srv.stats == {"requests": 0, "bytes": 0}
+
+
 def test_read_geoparquet_over_http_with_bbox(points, tmp_path):
     pytest.importorskip("fsspec")
     pytest.importorskip("aiohttp")
