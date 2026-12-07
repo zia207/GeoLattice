@@ -81,7 +81,13 @@ conda-forge builds GDAL for Windows for every Python version, so this is the sim
 
 [`tools/install_windows.ps1`](https://github.com/zia207/GeoLattice/blob/main/tools/install_windows.ps1) does every pip step for you: it creates a virtual environment, installs the GDAL wheel that matches your Python from geospatial-wheels, installs GeoLattice and checks that `osgeo.gdal` and `geolattice` import.
 
-1. Download the script (or clone the repository) and open PowerShell in the folder that contains `tools\`.
+1. Download the script, or clone the repository and open PowerShell in the folder that contains `tools\`. To download it on its own:
+
+   ```powershell
+   New-Item -ItemType Directory -Force tools | Out-Null
+   Invoke-WebRequest https://raw.githubusercontent.com/zia207/GeoLattice/main/tools/install_windows.ps1 -OutFile tools\install_windows.ps1
+   ```
+
 2. Run it for the Python version you want:
 
    ```powershell
@@ -105,6 +111,7 @@ Script parameters:
 | Parameter | Default | Meaning |
 |---|---|---|
 | `-PythonVersion` | `3.11` | Python version, picked with the `py` launcher (`py -3.11`) |
+| `-PythonExe` | none | Path of a `python.exe` to create the environment with, in place of the `py` launcher; `-PythonVersion` is then ignored |
 | `-Venv` | `.venv-geolattice` | Folder of the virtual environment; created if missing, reused if present |
 | `-Package` | `geolattice` | What to install: `geolattice` from PyPI, an extra such as `"geolattice[geostats]"`, a wheel file, or `.` for a source checkout |
 
@@ -290,23 +297,6 @@ python3 -m pip install dist/geolattice-0.3.50-cp314-cp314-linux_x86_64.whl   # i
 `python3 -m build` writes an sdist and a wheel for the Python that ran it (`cp314` above). For another Python version, build a wheel from the sdist with that Python: `python3 -m pip wheel --no-deps -w dist dist/geolattice-0.3.50.tar.gz`. For development, install in editable mode with `python3 -m pip install -e ".[dev]"`.
 
 The [user guide](user_guide.qmd#installation) lists the 65 individual extras the installation options are built from and explains how to fix the common GDAL import errors (`libgdal.so` not found, `No module named '_gdal'`).
-
-### Moving from PyGIS
-
-The package was renamed from PyGIS to GeoLattice. Existing code keeps working for now, but should move to the new names:
-
-| PyGIS | GeoLattice |
-|---|---|
-| `pip install pygis`, `pygis[all]` | `pip install geolattice`, `geolattice[all]` |
-| `import pygis`, `from pygis.raster import ...` | `import geolattice`, `from geolattice.raster import ...` |
-| `pygis.pygisdb`, `pygis.spatial_bd.pygisdb` | `geolattice.geolatticedb`, `geolattice.spatial_bd.geolatticedb` |
-| `PYGIS_EXPLORER`, `PYGIS_FTW_CACHE`, `PYGIS_SEDONA_PACKAGES`, `PYGIS_UAV_WEIGHTS` | `GEOLATTICE_EXPLORER`, `GEOLATTICE_FTW_CACHE`, `GEOLATTICE_SEDONA_PACKAGES`, `GEOLATTICE_UAV_WEIGHTS` |
-| Model cache `~/.cache/pygis/` | `~/.cache/geolattice/` |
-
-- Uninstall the old package first (`python3 -m pip uninstall pygis`), because GeoLattice installs its own `pygis` alias.
-- The alias makes `import pygis` and `from pygis.x import y` return the `geolattice` modules, with a `FutureWarning`. It will be removed in a future release.
-- The old `PYGIS_` environment variables are no longer read; rename them in your shell profile or job scripts.
-- To keep model weights you have already downloaded, move the cache folder: `mv ~/.cache/pygis ~/.cache/geolattice`.
 
 
 ## Quick start
